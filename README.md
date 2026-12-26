@@ -7,6 +7,36 @@ The kernel, boot images and hardware packages come from [vitalo233-eng/tb321fu-l
 > [!CAUTION]
 > Repartitioning the UFS wipes Android's userdata, and a wrong partition table can leave the tablet unbootable. Everything here was run on one tablet (ZUI 17.5.10.319, 228 GiB left to Android, `Y700BOOT` = `sda17`, `tb321fu-root` = `sda18`). Read each script before you run it, make the full backup first, and make sure you can reach fastboot.
 
+## Screenshots
+
+Captured on the tablet (`TB321FU`, 2560 × 1600) running this setup, and scaled down to 1600 × 1000 for the repository. The Wi-Fi name, personal file names and the YouTube account are blurred.
+
+| Desktop (WhiteSur light, dock, macOS-style top bar) | Logo Menu with "Restart ke Android..." |
+|---|---|
+| ![Desktop](docs/screenshots/01_desktop.png) | ![Logo Menu with Restart ke Android](docs/screenshots/02_logo_menu_restart_to_android.png) |
+
+| App grid | Quick Settings (Wi-Fi, Bluetooth, Power Mode, Night Light, Dark Style, Auto Rotate) |
+|---|---|
+| ![App grid](docs/screenshots/03_app_grid.png) | ![Quick Settings](docs/screenshots/04_quick_settings.png) |
+
+| Files: no Android or firmware partitions in the sidebar | Global app menu in the top bar (Finder menu of Files) |
+|---|---|
+| ![Files without Android partitions](docs/screenshots/05_files_no_android_partitions.png) | ![Global app menu](docs/screenshots/06_global_app_menu.png) |
+
+| Settings → About: Ubuntu 26.04.1 LTS, Cortex-X4 + 5 × A720 + 2 × A520, 15.2 GiB | iPad-width on-screen keyboard with the voice typing key |
+|---|---|
+| ![Settings About](docs/screenshots/07_settings_about.png) | ![On-screen keyboard with voice key](docs/screenshots/08_osk_ipad_width_voice_key.png) |
+
+| Dark appearance (WhiteSur dark, shell and dock follow `color-scheme`) | Multitasking: Files, this README as a PDF in Papers, YouTube |
+|---|---|
+| ![Dark appearance](docs/screenshots/09_dark_mode.png) | ![Multitasking](docs/screenshots/11_multitasking.png) |
+
+| Portrait (auto-rotate) with the on-screen keyboard | GRUB boot menu |
+|---|---|
+| <img src="docs/screenshots/10_portrait_osk.png" alt="Portrait with on-screen keyboard" width="320"> | <img src="docs/screenshots/12_grub_menu.png" alt="GRUB boot menu" width="320"> |
+
+The GRUB menu cannot be captured on the tablet itself, because it runs before Linux. That picture is rendered in QEMU (UEFI, 1600 × 2560 like the panel) with this repository's `grub.cfg` and the tablet's 48 px menu font. The version line in its header is that of the Debian GRUB used for the render. The font holds only ASCII, so the help text shows gaps where ↑ and ↓ would be.
+
 ## Contents
 
 | Path | Runs on | Purpose |
@@ -65,6 +95,7 @@ Install on the tablet, from a copy of this repository:
 sudo cp -rv tablet/rootfs/etc tablet/rootfs/usr /
 sudo systemctl daemon-reload && sudo systemd-hwdb update && sudo udevadm control --reload
 sudo systemctl enable tb321fu-perf.service tb321fu-reboot-guard.service
+sudo install -D -m 644 tb321fu-menu-48.pf2 /boot/efi/fonts/tb321fu-menu-48.pf2   # menu font, see below
 sudo tablet/camera/dtb_wl2868c.sh && sudo tablet/scripts/install_grub_menu.sh
 
 cp -rv tablet/home/. ~/
@@ -73,6 +104,12 @@ systemctl --user enable tb321fu-appearance.service tb321fu-appearance-auto.timer
 # after ./macos-gnome.sh:
 patch -d ~/.local/share/gnome-shell/extensions/logomenu@aryan_k -p1 < patches/logomenu-restart-to-android.patch
 tablet/scripts/osk_apply.sh
+```
+
+The large GRUB menu font is made on the laptop (package `grub-common`; the tablet has no `grub-mkfont`) and copied over. Without it, `grub.cfg` stays on the firmware's small text console.
+
+```sh
+grub-mkfont -s 48 -r 0x20-0x7E -o tb321fu-menu-48.pf2 /usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf
 ```
 
 GNOME Shell loads new extensions only at login: log out, log in, then turn them on in Extensions. Voice typing also needs `whisper-cli` and the `small-q5_1` model.
@@ -105,3 +142,11 @@ sudo grub-loader-fix/loader_fix_apply.sh QCOMRAMP-pocfix.EFI   # on the tablet
 
 - [vitalo233-eng/tb321fu-linux](https://github.com/vitalo233-eng/tb321fu-linux): kernel, UEFI boot chain and GRUB loader, overlay packages, install scripts.
 - [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) and the GNOME extensions that `macos-gnome.sh` installs.
+
+## License
+
+The scripts, configuration and documentation written for this project are under the [MIT License](LICENSE). Files that come from or change other projects keep those projects' licenses:
+
+- the patches in `patches/`, which change files of tb321fu-linux and of the Logo Menu extension;
+- `hexagonrpcd.service`, a modified copy of the unit from Ubuntu's `hexagonrpcd` package;
+- the libcamera tuning files in `tablet/rootfs/etc/tb321fu/libcamera/`, which are CC0-1.0 as their headers state.
