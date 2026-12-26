@@ -1,0 +1,22 @@
+# Run by tb321fu-boot-android.target (GRUB entry "Android").
+# tb321fu-boot-android-settle first waits until the drivers have finished starting (display console up, udev
+# queue empty, at least 12 s uptime): restarting earlier hung (2026-12-24). Then /usr/local/sbin/back-to-android
+# writes nothing unless boot_b matches /etc/tb321fu/android.sha256; it saves the running Linux image to
+# /var/lib/tb321fu, copies boot_b to boot_a, verifies the copy and reboots cleanly (tb321fu-reboot-guard.service
+# forces the restart if it hangs). If it fails, the message stays on screen for 15 s and the boot goes on to the
+# normal Linux desktop.
+[Unit]
+Description=TB321FU: copy Android back to boot_a and reboot into Android
+Requires=dev-disk-by\x2dpartlabel-boot_a.device dev-disk-by\x2dpartlabel-boot_b.device
+After=dev-disk-by\x2dpartlabel-boot_a.device dev-disk-by\x2dpartlabel-boot_b.device
+OnFailure=graphical.target
+OnFailureJobMode=isolate
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/local/libexec/tb321fu-boot-android-settle
+ExecStart=/usr/local/sbin/back-to-android
+ExecStopPost=/bin/sh -c '[ "$$SERVICE_RESULT" = success ] || { echo; echo "Pindah ke Android GAGAL (lihat pesan di atas). Tidak ada yang ditulis bila pengecekan hash gagal. Lanjut ke Linux dalam 15 detik..."; sleep 15; }'
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=180

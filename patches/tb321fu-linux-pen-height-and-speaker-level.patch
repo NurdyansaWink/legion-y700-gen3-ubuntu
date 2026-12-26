@@ -1,0 +1,24 @@
+--- a/fixes/audio/LenovoY700TB321/HiFi.conf
++++ b/fixes/audio/LenovoY700TB321/HiFi.conf
+@@ -32,8 +32,8 @@
+ 		cset "name='aw882xx_copp_switch' 1"
+ 		cset "name='aw_dev_0_switch' 1"
+ 		cset "name='aw_dev_1_switch' 1"
+-		cset "name='aw_dev_0_volume' 180"
+-		cset "name='aw_dev_1_volume' 180"
++		cset "name='aw_dev_0_volume' 48"
++		cset "name='aw_dev_1_volume' 48"
+ 	]
+ 
+ 	DisableSequence [
+--- a/fixes/stylus/lenovo-y700-pen.tablet
++++ b/fixes/stylus/lenovo-y700-pen.tablet
+@@ -4,7 +4,7 @@
+ DeviceMatch=i2c|17ef|607b
+ Class=ISDV4
+ Width=5
+-Height=7
++Height=8
+ IntegratedIn=Display;System
+ 
+ [Features]

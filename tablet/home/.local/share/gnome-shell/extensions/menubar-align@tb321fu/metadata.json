@@ -1,0 +1,7 @@
+{
+  "uuid": "menubar-align@tb321fu",
+  "name": "Menu Bar Align (TB321FU)",
+  "description": "Menus of the top bar's left side (logo menu, Global Menu) open at the left edge of their button, directly under the bar, like macOS. Right-side menus keep GNOME's placement.",
+  "shell-version": ["50"],
+  "version": 1
+}

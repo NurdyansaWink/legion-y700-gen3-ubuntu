@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""tb321fu-refresh-auto: built-in display at 60 Hz on battery, 120 Hz on AC (TB321FU, GNOME/Mutter).
+
+Listens to UPower (OnBattery) and Mutter (MonitorsChanged, which also follows rotation, resume and
+display wake-up) and applies a temporary monitor configuration that changes only the refresh rate of the
+built-in panel. Scale, rotation and position stay as they are, and monitors.xml is not written.
+
+It does nothing while an external monitor is connected, or while ~/.config/tb321fu-refresh-auto.disable
+exists. It stops switching for a minute if the mode keeps being changed back (flicker guard).
+
+Test once:  tb321fu-refresh-auto --once [--battery | --ac]
+"""
+import os
+import sys
+import time
+
+from gi.repository import Gio, GLib
+
+RATE_BATTERY = 60.0
+RATE_AC = 120.0
+DISABLE_FLAG = os.path.expanduser("~/.config/tb321fu-refresh-auto.disable")
+METHOD_TEMPORARY = 1
+MAX_SWITCHES_PER_MINUTE = 4
+
+STATE_TYPE = "(ua((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv})"
+
+system_bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+session_bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+switch_times = []
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def is_on_battery():
+    reply = system_bus.call_sync(
+        "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", "Get",
+        GLib.Variant("(ss)", ("org.freedesktop.UPower", "OnBattery")),
+        GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, -1, None)
+    return bool(reply.unpack()[0])
+
+
+def display_config(method, parameters, reply_type):
+    return session_bus.call_sync(
+        "org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig",
+        method, parameters, GLib.VariantType(reply_type) if reply_type else None,
+        Gio.DBusCallFlags.NONE, -1, None)
+
+
+def ensure_rate(force=None):
+    """Switch the built-in panel to the rate that fits the power source. force: None, 'battery' or 'ac'."""
+    if force is None and os.path.exists(DISABLE_FLAG):
+        return
+    on_battery = is_on_battery() if force is None else force == "battery"
+    target = RATE_BATTERY if on_battery else RATE_AC
+
+    serial, monitors, logical_monitors, _ = display_config("GetCurrentState", None, STATE_TYPE).unpack()
+    if len(monitors) != 1 or len(logical_monitors) != 1:
+        return  # external monitor or mirrored layout: leave the user's configuration alone
+    (connector, _vendor, _product, _serial), modes, monitor_props = monitors[0]
+    if not monitor_props.get("is-builtin", False):
+        return
+    current = next((m for m in modes if m[6].get("is-current")), None)
+    if current is None:
+        return
+    _mode_id, width, height, rate = current[:4]
+    same_size = [m for m in modes if m[1] == width and m[2] == height]
+    best = min(same_size, key=lambda m: abs(m[3] - target))
+    if abs(best[3] - rate) < 0.5:
+        return
+
+    now = time.monotonic()
+    switch_times[:] = [t for t in switch_times if now - t < 60]
+    if force is None and len(switch_times) >= MAX_SWITCHES_PER_MINUTE:
+        log("too many switches in the last minute, pausing")
+        return
+    switch_times.append(now)
+
+    x, y, scale, transform, primary, _members, _props = logical_monitors[0]
+    config = GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (
+        serial, METHOD_TEMPORARY, [(x, y, scale, transform, primary, [(connector, best[0], {})])], {}))
+    display_config("ApplyMonitorsConfig", config, None)
+    source = "battery" if on_battery else "AC"
+    log(f"{connector}: {rate:.0f} Hz -> {best[3]:.0f} Hz ({source}, scale {scale:g}, transform {transform})")
+
+
+def main():
+    if "--once" in sys.argv:
+        force = "battery" if "--battery" in sys.argv else "ac" if "--ac" in sys.argv else None
+        ensure_rate(force)
+        return
+
+    pending = [0]
+
+    def run():
+        pending[0] = 0
+        try:
+            ensure_rate()
+        except GLib.Error as error:
+            log(f"not applied: {error.message}")
+        return GLib.SOURCE_REMOVE
+
+    def schedule(*_args):
+        if pending[0]:
+            GLib.source_remove(pending[0])
+        pending[0] = GLib.timeout_add(1500, run)
+
+    def on_upower_changed(_conn, _sender, _path, _iface, _signal, parameters):
+        _interface, changed, _invalidated = parameters.unpack()
+        if "OnBattery" in changed:
+            schedule()
+
+    system_bus.signal_subscribe(
+        None, "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower",
+        "org.freedesktop.UPower", Gio.DBusSignalFlags.NONE, on_upower_changed)
+    session_bus.signal_subscribe(
+        None, "org.gnome.Mutter.DisplayConfig", "MonitorsChanged", "/org/gnome/Mutter/DisplayConfig",
+        None, Gio.DBusSignalFlags.NONE, schedule)
+    schedule()
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    main()

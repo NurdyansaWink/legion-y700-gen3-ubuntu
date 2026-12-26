@@ -1,0 +1,27 @@
+#!/usr/bin/perl
+# tb321fu-reboot-guard SECONDS: started by tb321fu-reboot-guard.service when the boot-menu switch to Android
+# (GRUB entry "Android") restarts the tablet. If the system is still running after SECONDS, the clean restart is
+# stuck: flush the disks, remount them read-only and restart at once through /proc/sysrq-trigger.
+# Perl sleeps in-process, so no child process can be killed early by systemd-shutdown's killing spree.
+use strict;
+use warnings;
+
+my $seconds = $ARGV[0] // 40;
+sleep $seconds;
+
+sub kmsg {
+    my ($text) = @_;
+    if (open(my $k, '>', '/dev/kmsg')) { print $k "tb321fu-reboot-guard: $text\n"; close $k; }
+}
+
+sub sysrq {
+    my ($key) = @_;
+    if (open(my $f, '>', '/proc/sysrq-trigger')) { print $f $key; close $f; }
+}
+
+kmsg("restart still not done after $seconds s, forcing it (sync, remount read-only, reboot)");
+sysrq('s');
+sleep 1;
+sysrq('u');
+sleep 2;
+sysrq('b');

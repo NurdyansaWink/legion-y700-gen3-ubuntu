@@ -1,0 +1,7 @@
+{
+  "uuid": "osk-ipad-width@tb321fu",
+  "name": "OSK iPad Width",
+  "description": "Stretches the on-screen keyboard to the full screen width, like an iPad keyboard, and makes it slightly taller in landscape.",
+  "shell-version": ["50"],
+  "version": 1
+}

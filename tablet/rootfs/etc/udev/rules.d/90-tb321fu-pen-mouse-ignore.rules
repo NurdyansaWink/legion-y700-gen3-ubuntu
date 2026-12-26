@@ -1,0 +1,6 @@
+# TB321FU (2026-12-24): the Lenovo Tab Pen Plus Bluetooth HID also exposes a generic "Mouse" interface
+# (REL_X/Y, 3 buttons, wheel) that is not used for drawing (strokes come from NVTCapacitivePen). Mutter treats any
+# pointer device as "not in touch mode", which hides Auto Rotate and stops automatic rotation while the pen is
+# connected. libinput ignores this interface; the pen's "Consumer Control" buttons are not affected.
+# Undo: delete this file, then reconnect the pen (or reboot).
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Lenovo Tab Pen Plus Mouse", ENV{LIBINPUT_IGNORE_DEVICE}="1"

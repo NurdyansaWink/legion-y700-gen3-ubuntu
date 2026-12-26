@@ -1,0 +1,35 @@
+#!/bin/sh
+# tb321fu-boot-android: systemd-shutdown hook, last step of the GRUB entry "Android".
+#
+# That entry boots Linux with systemd.unit=tb321fu-boot-android.target, copies Android back to boot_a
+# (back-to-android) and reboots. The reboot from that minimal boot hangs inside the kernel after systemd has
+# finished (black screen, nothing logged, and the 40 s reboot guard never gets to run), while a reboot from
+# a full GNOME session works.
+#
+# systemd-shutdown runs this hook after every service has stopped and the file systems are unmounted or
+# read-only, just before the reboot() system call. On that entry only, and only when boot_a holds the
+# Android image, it restarts at once with SysRq b -- the same restart the kernel does after a panic -- so
+# the kernel skips its device shutdown, where the hang is. Every other shutdown is left alone.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+[ "$1" = reboot ] || exit 0
+grep -qwF 'systemd.unit=tb321fu-boot-android.target' /proc/cmdline || exit 0
+
+want=$(cut -c1-64 /etc/tb321fu/android.sha256 2>/dev/null)
+[ ${#want} -eq 64 ] || exit 0
+
+dev=
+for u in /sys/class/block/*/uevent; do
+	grep -q '^PARTNAME=boot_a$' "$u" || continue
+	[ -z "$dev" ] || exit 0  # boot_a is not unique: do nothing
+	dev=/dev/$(sed -n 's/^DEVNAME=//p' "$u")
+done
+[ -b "$dev" ] || exit 0
+[ "$(sha256sum "$dev" | cut -d' ' -f1)" = "$want" ] || exit 0
+
+echo "tb321fu: boot_a berisi Android, restart langsung" > /dev/kmsg 2>/dev/null
+sync
+echo b > /proc/sysrq-trigger
+# Still here: SysRq did not restart. Let systemd-shutdown reboot the usual way.
+sleep 5
+exit 1

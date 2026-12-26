@@ -1,0 +1,7 @@
+{
+  "uuid": "osk-voice@tb321fu",
+  "name": "OSK Voice Input (TB321FU)",
+  "description": "Microphone key on the on-screen keyboard: offline voice typing in Indonesian with whisper.cpp (model small-q5_1). Runs only while the key is used; audio stays on the device.",
+  "shell-version": ["50"],
+  "version": 1
+}

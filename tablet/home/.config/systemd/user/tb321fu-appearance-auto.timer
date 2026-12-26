@@ -1,0 +1,10 @@
+[Unit]
+Description=macOS-style Auto appearance: light at 06:00, dark at 18:00 (keep in step with tb321fu-appearance)
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+OnCalendar=*-*-* 18:00:00
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

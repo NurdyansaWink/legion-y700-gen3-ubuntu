@@ -1,0 +1,7 @@
+# Local (2026-12-24): set the UCM routing (HiFi + Speaker + Mic1) when the internal card is ready, before PipeWire
+# probes it. With no routed back end the Qualcomm front-end PCM fails to open (EINVAL) and PipeWire only offers
+# "Dummy Output". The overlay does this in y700-audio-card-guard.service, which is tied to SDDM, not GDM.
+# The second RUN marks the routing as done. The user's WirePlumber waits for that marker (tb321fu-audio-wait):
+# a WirePlumber that probes the card while alsaucm is still running loses every profile it probed too early,
+# leaving only "Headphones" (no speaker, no microphone).
+ACTION=="change", SUBSYSTEM=="sound", KERNEL=="card*", ATTR{id}=="LenovoY700TB321", RUN+="/usr/bin/alsaucm -c LenovoY700TB321 set _verb HiFi set _enadev Speaker set _enadev Mic1", RUN+="/usr/bin/touch /run/tb321fu-audio-ucm-ready"

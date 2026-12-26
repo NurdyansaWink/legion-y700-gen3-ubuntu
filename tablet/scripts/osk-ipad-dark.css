@@ -1,0 +1,125 @@
+/* TB321FU iPad-style on-screen keyboard (dark) - begin */
+/* Light and dark iPad keyboard. Blur my Shell puts .bms-popup-background-light/-dark on #uiGroup and styles
+   the keys with two-class selectors, so every rule here starts from #keyboard or #uiGroup to win. The plain
+   #keyboard rules are the dark style (also used when Blur my Shell is off). */
+
+/* ---- dark ---- */
+#keyboard {
+  background-color: #262628;
+  box-shadow: none;
+  border: none;
+  padding: 0 4px;
+}
+#keyboard .key-container,
+#keyboard .keyboard-layout {
+  padding: 4px;
+  spacing: 6px;
+}
+#keyboard .keyboard-key {
+  font-size: 18pt;
+  font-weight: normal;
+  border: none;
+  border-radius: 9px;
+  color: #ffffff;
+  background-color: #5d5d60;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+#keyboard .keyboard-key:focus, #keyboard .keyboard-key:hover, #keyboard .keyboard-key:focus:hover {
+  color: #ffffff;
+  background-color: #5d5d60;
+}
+#keyboard .keyboard-key:active, #keyboard .keyboard-key:checked, #keyboard .keyboard-key:focus:active {
+  color: #ffffff;
+  background-color: #8a8a8e;
+}
+#keyboard .keyboard-key.default-key, #keyboard .keyboard-key.enter-key,
+#keyboard .keyboard-key.default-key:focus, #keyboard .keyboard-key.default-key:hover,
+#keyboard .keyboard-key.enter-key:focus, #keyboard .keyboard-key.enter-key:hover {
+  color: #ffffff;
+  background-color: #3b3b3e;
+}
+#keyboard .keyboard-key.default-key:active, #keyboard .keyboard-key.enter-key:active {
+  color: #ffffff;
+  background-color: #5d5d60;
+}
+#keyboard .keyboard-key.default-key:checked, #keyboard .keyboard-key.default-key:latched,
+#keyboard .keyboard-key.shift-key-uppercase, #keyboard .keyboard-key.shift-key-uppercase:hover,
+#keyboard .keyboard-key.shift-key-uppercase:active {
+  color: #000000;
+  background-color: #f2f2f7;
+}
+#keyboard .word-suggestions {
+  font-size: 14pt;
+  min-height: 16pt;
+  color: #ffffff;
+}
+#uiGroup .keyboard-subkeys, #uiGroup .keyboard-subkeys-boxpointer {
+  -arrow-background-color: #5d5d60;
+  -arrow-border-color: transparent;
+  -arrow-border-radius: 10px;
+}
+#uiGroup .keyboard-subkeys .keyboard-key {
+  color: #ffffff;
+  background-color: transparent;
+  box-shadow: none;
+}
+#uiGroup .keyboard-subkeys .keyboard-key:hover, #uiGroup .keyboard-subkeys .keyboard-key:active {
+  color: #ffffff;
+  background-color: #0a84ff;
+}
+
+/* ---- light (iPadOS light keyboard) ---- */
+.bms-popup-background-light #keyboard, .bms-popup-surface-light #keyboard {
+  background-color: #d1d3d9;
+}
+.bms-popup-background-light #keyboard .keyboard-key, .bms-popup-surface-light #keyboard .keyboard-key,
+.bms-popup-background-light #keyboard .keyboard-key:focus, .bms-popup-background-light #keyboard .keyboard-key:hover,
+.bms-popup-background-light #keyboard .keyboard-key:focus:hover {
+  color: #000000;
+  background-color: #ffffff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+.bms-popup-background-light #keyboard .keyboard-key:active, .bms-popup-background-light #keyboard .keyboard-key:checked,
+.bms-popup-background-light #keyboard .keyboard-key:focus:active {
+  color: #000000;
+  background-color: #abb0bc;
+}
+.bms-popup-background-light #keyboard .keyboard-key.default-key,
+.bms-popup-background-light #keyboard .keyboard-key.enter-key,
+.bms-popup-background-light #keyboard .keyboard-key.default-key:focus,
+.bms-popup-background-light #keyboard .keyboard-key.default-key:hover,
+.bms-popup-background-light #keyboard .keyboard-key.enter-key:focus,
+.bms-popup-background-light #keyboard .keyboard-key.enter-key:hover {
+  color: #000000;
+  background-color: #abb0bc;
+}
+.bms-popup-background-light #keyboard .keyboard-key.default-key:active,
+.bms-popup-background-light #keyboard .keyboard-key.enter-key:active {
+  color: #000000;
+  background-color: #ffffff;
+}
+.bms-popup-background-light #keyboard .keyboard-key.default-key:checked,
+.bms-popup-background-light #keyboard .keyboard-key.default-key:latched,
+.bms-popup-background-light #keyboard .keyboard-key.shift-key-uppercase,
+.bms-popup-background-light #keyboard .keyboard-key.shift-key-uppercase:hover,
+.bms-popup-background-light #keyboard .keyboard-key.shift-key-uppercase:active {
+  color: #000000;
+  background-color: #ffffff;
+}
+.bms-popup-background-light #keyboard .word-suggestions {
+  color: #000000;
+}
+#uiGroup.bms-popup-background-light .keyboard-subkeys, #uiGroup.bms-popup-background-light .keyboard-subkeys-boxpointer {
+  -arrow-background-color: #ffffff;
+  -arrow-border-color: rgba(0, 0, 0, 0.1);
+}
+#uiGroup.bms-popup-background-light .keyboard-subkeys .keyboard-key {
+  color: #000000;
+  background-color: transparent;
+}
+#uiGroup.bms-popup-background-light .keyboard-subkeys .keyboard-key:hover,
+#uiGroup.bms-popup-background-light .keyboard-subkeys .keyboard-key:active {
+  color: #ffffff;
+  background-color: #007aff;
+}
+/* TB321FU iPad-style on-screen keyboard (dark) - end */

@@ -1,0 +1,4 @@
+# Lenovo Legion Y700 Gen 3 (TB321FU) — Dimensi fisik touchscreen 118x190mm sejajar dengan stylus
+evdev:name:NVTCapacitiveTouchScreen:*
+ EVDEV_ABS_35=::136
+ EVDEV_ABS_36=::135

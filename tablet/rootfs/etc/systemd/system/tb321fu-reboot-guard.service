@@ -1,0 +1,17 @@
+# Safety net for the GRUB entry "Android" (tb321fu-boot-android.target). If the clean restart after the switch has
+# not finished within 40 s, tb321fu-reboot-guard flushes the disks, remounts them read-only and restarts at once.
+# The tablet has no hardware watchdog, and on 2026-12-24 a restart early in the boot hung with a black screen
+# until a hard reset.
+#
+# Started by reboot.target, and only on that boot (ConditionKernelCommandLine). DefaultDependencies=no keeps the
+# shutdown from stopping it, and its argv[0] starts with "@", so systemd-shutdown does not kill it either.
+[Unit]
+Description=TB321FU: force the restart if it hangs (boot-menu switch to Android)
+DefaultDependencies=no
+ConditionKernelCommandLine=systemd.unit=tb321fu-boot-android.target
+
+[Service]
+ExecStart=@/usr/bin/perl @tb321fu-reboot-guard /usr/local/libexec/tb321fu-reboot-guard 40
+
+[Install]
+WantedBy=reboot.target

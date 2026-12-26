@@ -1,0 +1,5 @@
+# Lenovo Legion Y700 Gen 3 (TB321FU) — Jalankan setelah 80-libinput-device-groups.rules
+# Menyatukan Touchscreen (event5) & Stylus Pen (event6) dalam satu LIBINPUT_DEVICE_GROUP untuk Palm Rejection
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="NVTCapacitiveTouchScreen",   ENV{LIBINPUT_DEVICE_GROUP}:="tb321fu-nvt-digitizer",   ENV{WL_OUTPUT}="DSI-1"
+
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="NVTCapacitivePen",   ENV{LIBINPUT_DEVICE_GROUP}:="tb321fu-nvt-digitizer",   ENV{ID_INPUT_TABLET_INTEGRATED}="1",   ENV{WL_OUTPUT}="DSI-1"

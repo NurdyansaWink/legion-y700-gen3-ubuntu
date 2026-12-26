@@ -1,0 +1,91 @@
+#!/bin/bash
+# tb321fu-appearance - macOS-style "Auto" appearance for GNOME on the TB321FU.
+# Added 2026-12-24.
+#   sync   apply the WhiteSur variant that matches the current color-scheme
+#          (GTK3 theme, GTK4 user css, GNOME Shell theme, icons, settings.ini)
+#   auto   light from LIGHT_START, dark from DARK_START (by the clock), then sync
+#   watch  sync again whenever color-scheme changes (e.g. Quick Settings "Dark Style")
+# The switch times are also in ~/.config/systemd/user/tb321fu-appearance-auto.timer: change both.
+set -u
+LIGHT_START=06:00
+DARK_START=18:00
+G4=$HOME/.config/gtk-4.0
+
+set_if() {  # schema key value: write only when different, so no change signal is sent for nothing
+  [ "$(gsettings get "$1" "$2")" = "'$3'" ] || gsettings set "$1" "$2" "$3"
+}
+
+ini_set() {  # file key value
+  [ -f "$1" ] || return 0
+  if grep -q "^$2=" "$1"; then sed -i "s|^$2=.*|$2=$3|" "$1"; else printf '%s=%s\n' "$2" "$3" >> "$1"; fi
+}
+
+sync_theme() {
+  local v icons dark css
+  # GNOME Shell (Main.getStyleVariant, used by Blur my Shell) treats 'default' as dark;
+  # only 'prefer-light' is light. Settings and Quick Settings write 'default', so normalize it.
+  [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'default'" ] &&
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+  case "$(gsettings get org.gnome.desktop.interface color-scheme)" in
+    *dark*) v=Dark  icons=WhiteSur-dark dark=1 ;;
+    *)      v=Light icons=WhiteSur      dark=0 ;;
+  esac
+  set_if org.gnome.desktop.interface gtk-theme "WhiteSur-$v-blue"
+  set_if org.gnome.desktop.interface icon-theme "$icons"
+  set_if org.gnome.shell.extensions.user-theme name "WhiteSur-$v-blue"
+  # Dock glass like macOS: Dash to Dock draws a light or dark translucent background; Blur my Shell
+  # only blurs behind it (its own light/dark dock classes make the background clear and add a dark rim).
+  local X=$HOME/.local/share/gnome-shell/extensions
+  local DOCK="gsettings --schemadir $X/dash-to-dock@micxgx.gmail.com/schemas" K=org.gnome.shell.extensions.dash-to-dock
+  local BMS="gsettings --schemadir $X/blur-my-shell@aunetx/schemas"
+  $BMS set org.gnome.shell.extensions.blur-my-shell.dash-to-dock override-background false
+  $DOCK set $K transparency-mode 'FIXED'
+  $DOCK set $K custom-background-color true
+  if [ "$v" = Dark ]; then
+    $DOCK set $K background-color '#262626'; $DOCK set $K background-opacity 0.55
+  else
+    $DOCK set $K background-color '#f6f6f6'; $DOCK set $K background-opacity 0.5
+  fi
+  for f in "$HOME/.config/gtk-3.0/settings.ini" "$G4/settings.ini"; do
+    ini_set "$f" gtk-theme-name "WhiteSur-$v-blue"
+    ini_set "$f" gtk-icon-theme-name "$icons"
+    ini_set "$f" gtk-application-prefer-dark-theme "$dark"
+  done
+  # GTK4 / libadwaita user stylesheet: the WhiteSur variant plus local tweaks.
+  # gtk.css used to be a symlink into gtk-Dark.css; mv replaces the link, never its target.
+  css=$(cat <<EOF
+@import url("gtk-$v.css");
+
+/* TB321FU macOS look: Finder has no floating "selected" pill. */
+.floating-bar {
+  opacity: 0;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  font-size: 1px;
+}
+EOF
+)
+  if [ -L "$G4/gtk.css" ] || [ "$(cat "$G4/gtk.css" 2>/dev/null)" != "$css" ]; then
+    printf '%s\n' "$css" > "$G4/.gtk.css.new" && mv "$G4/.gtk.css.new" "$G4/gtk.css"
+  fi
+}
+
+auto_mode() {
+  local now want
+  now=$(date +%H:%M)
+  if [[ ! "$now" < "$LIGHT_START" && "$now" < "$DARK_START" ]]; then want=prefer-light; else want=prefer-dark; fi
+  set_if org.gnome.desktop.interface color-scheme "$want"
+}
+
+case "${1:-sync}" in
+  sync)  sync_theme ;;
+  auto)  auto_mode; sync_theme ;;
+  watch) sync_theme
+         gsettings monitor org.gnome.desktop.interface color-scheme | while read -r _; do sync_theme; done ;;
+  *)     echo "usage: $(basename "$0") [sync|auto|watch]" >&2; exit 2 ;;
+esac

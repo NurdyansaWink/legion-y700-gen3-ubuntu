@@ -1,0 +1,10 @@
+# Started only by the GRUB entry "Android" (kernel command line systemd.unit=tb321fu-boot-android.target).
+# A minimal boot without the desktop: tb321fu-boot-android.service copies the Android boot image from boot_b
+# back to boot_a and reboots, and ABL then boots Android.
+[Unit]
+Description=TB321FU: switch to Android from the boot menu
+Requires=sysinit.target
+After=sysinit.target
+Wants=tb321fu-boot-android.service
+After=tb321fu-boot-android.service
+AllowIsolate=yes

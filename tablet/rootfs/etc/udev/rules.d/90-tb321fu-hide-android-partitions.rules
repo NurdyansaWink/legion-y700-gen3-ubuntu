@@ -1,0 +1,3 @@
+# TB321FU: hide the internal UFS's Android and firmware partitions from udisks (Files sidebar, desktop, automount).
+# The Linux root (tb321fu-root) and the boot ESP (Y700BOOT) are left alone. Delete this file to undo.
+SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_PATH}=="platform-1d84000.ufshc-*", ENV{ID_PART_ENTRY_NAME}!="tb321fu-root", ENV{ID_PART_ENTRY_NAME}!="Y700BOOT", ENV{UDISKS_IGNORE}="1", ENV{UDISKS_AUTO}="0"

@@ -1,0 +1,21 @@
+--- a/extension.js
++++ b/extension.js
+@@ -107,6 +107,7 @@
+             this._addItem(new MenuItem(_('Sleep'), () => this._sleep()));
+             this._addItem(new MenuItem(_('Restart...'), () => this._restart()));
+             this._addItem(new MenuItem(_('Shut Down...'), () => this._shutdown()));
++            this._addItem(new MenuItem(_('Restart ke Android...'), () => this._rebootToAndroid()));
+             this._addItem(new PopupMenu.PopupSeparatorMenuItem());
+ 
+             if (showLockScreen)
+@@ -161,6 +162,10 @@
+         Util.spawn(['gnome-session-quit', '--power-off']);
+     }
+ 
++    _rebootToAndroid() {
++        Util.spawn(['/usr/local/bin/back-to-android-gui']);
++    }
++
+     _lockScreen() {
+         Util.spawn(['loginctl', 'lock-session']);
+     }

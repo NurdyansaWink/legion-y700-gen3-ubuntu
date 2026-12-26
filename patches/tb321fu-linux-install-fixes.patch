@@ -1,0 +1,72 @@
+diff --git a/install-fixes.sh b/install-fixes.sh
+index 78c36ba..9644522 100755
+--- a/install-fixes.sh
++++ b/install-fixes.sh
+@@ -20,8 +20,9 @@
+ #  1. Audio & UCM: speakers no longer drop on USB-C external monitor connection.
+ #  2. Stylus & digitizer: scale calibration, libwacom profile, display mapping.
+ #  3. 16 GB ZRAM swap (zswap is turned off so pages are not compressed twice).
+-#  4. Hardware packages from packages/ (rootfs overlay, tb321fu-sensors-libssc),
+-#     missing GPU/video firmware, sensors: hexagonrpcd + iio-sensor-proxy
++#  4. Hardware packages from packages/ (rootfs overlay, tb321fu-sensors-libssc;
++#     their world-writable 777 modes are corrected), missing GPU/video firmware (VP9 decoding kept in software: the hardware
++#     path stalls), sensors: hexagonrpcd + iio-sensor-proxy
+ #     (auto-rotate, auto-brightness), dconf power profile.
+ #  5. Screen rotation (Screen Rotate GNOME extension) and "tablet" chassis.
+ #  6. Display: backlight level at boot and a DPMS wake cycle after login.
+@@ -209,13 +210,55 @@ install_local_deb() {
+         apt-get install -f -y -qq -o Dpkg::Options::="--force-overwrite" ||
+         warn "Could not install $pkg"
+ }
++# The y700-daily-rootfs-overlay package is built with mode 777 on almost every entry, so dpkg
++# installs world-writable files and directories: ld.so.conf.d and udev rules that root reads,
++# the camera libraries in /opt/libcamera-y700, systemd units and pipewire/wireplumber drop-ins.
++# Remove group/other write from everything a package owns (its config under /etc becomes 0644).
++# Run on every pass: a reinstall or upgrade of the package brings the 777 modes back.
++fix_pkg_perms() {
++    local pkg=$1 p n=0
++    dpkg-query -W "$pkg" >/dev/null 2>&1 || return 0
++    while IFS= read -r p; do
++        [ -L "$p" ] && continue
++        if [ -d "$p" ]; then
++            [ -k "$p" ] && continue    # sticky directories such as /tmp keep their mode
++            [ -n "$(find "$p" -maxdepth 0 -perm /022)" ] || continue
++            chmod go-w "$p"
++        elif [ -f "$p" ]; then
++            case $p in
++                /etc/*)
++                    [ -n "$(find "$p" -maxdepth 0 -perm /133)" ] || continue
++                    chmod 644 "$p" ;;
++                *)
++                    [ -n "$(find "$p" -maxdepth 0 -perm /022)" ] || continue
++                    chmod go-w "$p" ;;
++            esac
++        else
++            continue
++        fi
++        n=$((n + 1))
++    done < <(dpkg-query -L "$pkg")
++    [ "$n" -eq 0 ] || info "Fixed permissions of $n paths from $pkg (were group/world-writable)"
++}
+ if [ "$(dpkg --print-architecture 2>/dev/null)" = arm64 ]; then
+     install_local_deb y700-daily-rootfs-overlay
+     install_local_deb tb321fu-sensors-libssc
++    fix_pkg_perms y700-daily-rootfs-overlay
++    fix_pkg_perms tb321fu-sensors-libssc
+     # GPU / video firmware from firmware_fix/ where linux-firmware has none yet
+     # (-n: files that already exist are left alone).
+     mkdir -p /usr/lib/firmware/qcom
+     cp -rn "$SCRIPT_DIR/firmware_fix/qcom/." /usr/lib/firmware/qcom/
++    # Hardware VP9 decoding (qcom-iris, v4l2vp9dec) stalls without an error, which hangs
++    # GStreamer players on VP9 video. Rank it out so they use the software vp9dec;
++    # H.264 / H.265 / AV1 stay on the hardware decoder. Read by systemd's user environment
++    # generator at the next login.
++    mkdir -p /etc/environment.d
++    cat > /etc/environment.d/90-tb321fu-gst.conf <<'GST_EOF'
++# TB321FU: the iris hardware VP9 decoder stalls; use the software vp9dec instead.
++# H.264 / H.265 / AV1 keep using the hardware decoder. Installed by install-fixes.sh.
++GST_PLUGIN_FEATURE_RANK=v4l2vp9dec:NONE
++GST_EOF
+ fi
+ 
+ SNS_ROOT=/usr/local/share/y700-sns/hexagonfs

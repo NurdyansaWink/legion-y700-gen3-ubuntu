@@ -1,0 +1,12 @@
+/* Microphone key while recording (red) and while Whisper turns the clip into text (accent blue). */
+.keyboard-key.tb321fu-voice-recording,
+.keyboard-key.tb321fu-voice-recording:hover {
+    background-color: #e01b24 !important;
+    color: #ffffff !important;
+}
+
+.keyboard-key.tb321fu-voice-transcribing,
+.keyboard-key.tb321fu-voice-transcribing:hover {
+    background-color: #3584e4 !important;
+    color: #ffffff !important;
+}

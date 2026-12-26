@@ -1,0 +1,11 @@
+[Unit]
+Description=TB321FU performance tuning (THP madvise, GPU minimum clock)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tb321fu-perf.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

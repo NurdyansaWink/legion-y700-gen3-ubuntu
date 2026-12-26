@@ -1,0 +1,30 @@
+#!/bin/sh
+# tb321fu-boot-android-settle: run by tb321fu-boot-android.service before back-to-android (GRUB entry "Android").
+#
+# The first version restarted about 5 s after the kernel started, while the GPU and display drivers were still
+# starting (in a normal boot msm DRM comes up at about 6.3 s and its console at about 9.4 s). That restart hung
+# after "Journal stopped" with a black screen until a hard reset (2026-12-24). "Restart ke Android..." from the
+# desktop works, so wait until the system is as settled as it is then: the display console is up, the udev queue
+# is empty and the system has been up for at least MIN_UPTIME s. Every wait is bounded; the script always
+# exits 0 and the switch goes on.
+MIN_UPTIME=12
+MAX_DISPLAY_WAIT=40
+
+say() { echo "tb321fu: $*"; }
+uptime_s() { cut -d. -f1 /proc/uptime; }
+
+say "Beralih ke Android: menunggu driver selesai dimuat..."
+start=$(uptime_s)
+until grep -qs msmdrmfb /sys/class/graphics/fb0/name; do
+	if [ $(($(uptime_s) - start)) -ge $MAX_DISPLAY_WAIT ]; then
+		say "layar belum siap setelah $MAX_DISPLAY_WAIT s, tetap lanjut"
+		break
+	fi
+	sleep 0.2
+done
+udevadm settle --timeout=30 || say "antrean udev belum kosong setelah 30 s, tetap lanjut"
+while [ "$(uptime_s)" -lt $MIN_UPTIME ]; do
+	sleep 0.2
+done
+say "Menyalin Android ke boot_a, lalu restart (uptime $(uptime_s) s)..."
+exit 0

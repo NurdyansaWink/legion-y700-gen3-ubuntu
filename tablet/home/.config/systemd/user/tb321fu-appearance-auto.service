@@ -1,0 +1,6 @@
+[Unit]
+Description=Switch appearance by the clock (light 06:00, dark 18:00)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/tb321fu-appearance auto

@@ -1,0 +1,13 @@
+[Unit]
+Description=macOS-style Auto appearance (WhiteSur light/dark follows color-scheme)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStartPre=%h/.local/bin/tb321fu-appearance auto
+ExecStart=%h/.local/bin/tb321fu-appearance watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

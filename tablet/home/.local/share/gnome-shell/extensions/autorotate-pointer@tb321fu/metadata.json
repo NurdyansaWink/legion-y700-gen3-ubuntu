@@ -1,0 +1,8 @@
+{
+  "uuid": "autorotate-pointer@tb321fu",
+  "name": "Auto Rotate with Keyboard and Mouse",
+  "description": "Keeps auto-rotation and the Auto Rotate toggle while a Bluetooth keyboard or mouse is connected. GNOME rotates only in touch mode, which any pointer device ends on a tablet without a tablet-mode switch.",
+  "shell-version": ["50"],
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 1
+}

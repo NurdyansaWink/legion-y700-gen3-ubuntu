@@ -1,0 +1,65 @@
+#!/usr/bin/python3 -I
+"""tb321fu-voice-transcribe FILE.wav: print the speech in FILE as text, offline with whisper.cpp.
+
+Used by the microphone key of the on-screen keyboard (GNOME extension osk-voice@tb321fu). FILE is 16 kHz
+mono s16 as recorded by pw-record. A clip that is too short or too quiet prints nothing, so Whisper does not
+invent text for silence. Levels and timing go to stderr.
+
+Environment (all optional):
+  TB321FU_VOICE_LANG     language code, default "id" (Indonesian)
+  TB321FU_VOICE_MODEL    model file, default ~/.local/share/tb321fu-voice/ggml-small-q5_1.bin
+  TB321FU_VOICE_THREADS  CPU threads, default 6
+"""
+import array
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+import wave
+
+LANG = os.environ.get("TB321FU_VOICE_LANG", "id")
+MODEL = os.environ.get("TB321FU_VOICE_MODEL",
+                       os.path.expanduser("~/.local/share/tb321fu-voice/ggml-small-q5_1.bin"))
+THREADS = os.environ.get("TB321FU_VOICE_THREADS", "6")
+MIN_SECONDS = 0.5
+MIN_PEAK = 2500        # room noise on the tablet microphone peaks at about 1500
+FRAMES_PER_SECOND = 50  # Whisper encoder frames; 1500 = the full 30 s window
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__.strip().splitlines()[0], file=sys.stderr)
+        return 2
+    path = sys.argv[1]
+
+    with wave.open(path, "rb") as clip:
+        rate, channels = clip.getframerate(), clip.getnchannels()
+        samples = array.array("h", clip.readframes(clip.getnframes()))
+    seconds = len(samples) / (rate * channels)
+    peak = max(map(abs, samples), default=0)
+    print(f"clip {seconds:.1f} s, peak {peak}", file=sys.stderr)
+    if seconds < MIN_SECONDS or peak < MIN_PEAK:
+        return 0
+
+    # whisper.cpp encodes a 30 s window however short the clip is. An audio context sized to the clip
+    # (plus 2 s) gives the same text for short dictation and is several times faster.
+    audio_ctx = min(1500, math.ceil((seconds + 2) * FRAMES_PER_SECOND))
+    command = ["whisper-cli", "-m", MODEL, "-l", LANG, "-t", THREADS, "-ac", str(audio_ctx),
+               "-sns", "-nt", "-np", "-f", path]
+    started = time.monotonic()
+    result = subprocess.run(command, capture_output=True, text=True)
+    print(f"whisper {time.monotonic() - started:.1f} s, audio_ctx {audio_ctx}", file=sys.stderr)
+    if result.returncode != 0:
+        print(result.stderr.strip()[-400:], file=sys.stderr)
+        return 1
+
+    text = " ".join(line.strip() for line in result.stdout.splitlines())
+    text = re.sub(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*", " ", text)  # [Musik], (tertawa), *batuk*
+    print(re.sub(r"\s+", " ", text).strip())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,22 @@
+#!/bin/sh
+# tb321fu-audio-wait: ExecStartPre of the user's wireplumber.service
+# (/etc/systemd/user/wireplumber.service.d/80-tb321fu-wait-audio-ucm.conf).
+#
+# WirePlumber probes the profiles of the internal sound card once, when it first sees the card. The card only
+# registers 8-10 s after boot, and the udev rule 91-y700-audio-ucm.rules then sets the UCM routing that the
+# probe needs. When WirePlumber starts just before that (autologin), it probes while alsaucm is still running:
+# the profiles probed too early fail with EINVAL and are dropped, so the speaker and the microphone disappear
+# and only "Headphones" is left. The rule touches the marker when it is done. Wait for it, for at most 20 s,
+# then start WirePlumber anyway.
+marker=/run/tb321fu-audio-ucm-ready
+n=0
+while [ ! -e "$marker" ] && [ "$n" -lt 200 ]; do
+	sleep 0.1
+	n=$((n + 1))
+done
+if [ -e "$marker" ]; then
+	[ "$n" -eq 0 ] || echo "tb321fu: menunggu routing kartu suara $((n / 10)).$((n % 10)) s"
+else
+	echo "tb321fu: routing kartu suara belum siap setelah 20 s, WirePlumber tetap dijalankan" >&2
+fi
+exit 0
